@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stride: Walk, Don't Worry</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    
+    <!-- Leaflet.js for Interactive Maps -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+    <style>
+        :root {
+            --primary-bg: #E0F7FA;
+            --secondary-bg: #B2EBF2;
+            --primary-text: #004D40;
+            --accent-color: #00796B;
+            --white-color: #FFFFFF;
+            --gray-text: #455A64;
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--primary-bg);
+            background-image: linear-gradient(180deg, var(--primary-bg) 0%, #D6F0FF 100%);
+            color: var(--primary-text);
+        }
+        .transition-all {
+            transition: all 0.3s ease-in-out;
+        }
+
+        header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 1000;
+            transition: background-color 0.3s ease-in-out, box-shadow 0.3s ease-in-out;
+        }
+
+        header.header-scrolled {
+            background-color: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(8px);
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+        
+        header.header-scrolled nav a { color: var(--accent-color); }
+        header.header-scrolled nav a:hover { color: var(--primary-text); }
+
+        [data-page] { display: none; }
+        [data-page].active { display: block; }
+
+        /* Map Styling */
+        #map {
+            height: 350px; /* Adjusted height for new inputs */
+            width: 100%;
+            border-radius: 1.5rem; /* rounded-3xl */
+            border: 2px solid #e5e7eb; /* border-gray-200 */
+            z-index: 10; /* Ensure map is interactable */
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header Section -->
+    <header id="site-header" class="w-full flex flex-col sm:flex-row items-center justify-between max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+        <div class="flex items-center space-x-3">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-12 h-12 text-[var(--accent-color)]" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a3 3 0 100 6 3 3 0 000-6zM15 9h-2v5l3 3h-2l-3-3-3 3h-2l3-3v-5h-2a1 1 0 01-1-1v-1a1 1 0 011-1h6a1 1 0 011 1v1a1 1 0 01-1 1z"></path></svg>
+            <div>
+                <h1 class="text-4xl md:text-5xl font-black tracking-tighter uppercase text-[var(--primary-text)]">STRIDE</h1>
+                <span class="text-sm md:text-base font-semibold text-[var(--gray-text)] tracking-wide">WALK, DON'T WORRY.</span>
+            </div>
+        </div>
+        <nav>
+            <ul class="flex items-center space-x-6 md:space-x-8 text-lg font-medium">
+                <li><a href="#" id="nav-home" class="text-[var(--primary-text)] hover:text-[var(--accent-color)] transition-all">Home</a></li>
+                <li><a href="#" id="nav-about" class="text-[var(--primary-text)] hover:text-[var(--accent-color)] transition-all">About Us</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <!-- Main Content Area (Home Page) -->
+    <main data-page="home" class="active w-full max-w-5xl flex-grow p-4 sm:p-6 lg:p-8 mx-auto">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 md:gap-12">
+            <section class="flex flex-col text-center p-8 md:p-10 bg-white rounded-3xl shadow-xl border border-gray-200 hover:shadow-2xl hover:-translate-y-1 transition-all">
+                <h2 class="text-3xl md:text-4xl font-bold mb-4 text-[var(--primary-text)]">Your Peace of Mind, A Step Away.</h2>
+                <p class="text-lg text-[var(--gray-text)] mb-8 flex-grow">Need a companion for your walk, run, or daily commute? Stride connects you with trusted, vetted professionals.</p>
+                <button data-action="show-find-buddy" class="bg-[var(--primary-text)] hover:bg-[var(--accent-color)] text-white font-bold py-3 px-8 rounded-full shadow-lg transition-all">Find Your Stride Buddy</button>
+            </section>
+            <section class="flex flex-col text-center p-8 md:p-10 bg-[var(--secondary-bg)] rounded-3xl shadow-xl border border-gray-200 hover:shadow-2xl hover:-translate-y-1 transition-all">
+                <h2 class="text-3xl md:text-4xl font-bold mb-4 text-[var(--primary-text)]">Join the Stride Community.</h2>
+                <p class="text-lg text-[var(--gray-text)] mb-8 flex-grow">Are you a vigilant and responsible individual? Become a Stride Protector and help others feel safe.</p>
+                <button data-action="show-become-protector" class="bg-[var(--primary-text)] hover:bg-[var(--accent-color)] text-white font-bold py-3 px-8 rounded-full shadow-lg transition-all">Become a Stride Protector</button>
+            </section>
+        </div>
+    </main>
+
+    <!-- About Us Page -->
+    <section data-page="about" class="w-full max-w-5xl text-center flex-grow p-4 sm:p-6 lg:p-8 mx-auto">
+        <div class="p-8 md:p-12 bg-white rounded-3xl shadow-xl border border-gray-200">
+            <h2 class="text-4xl md:text-5xl font-bold mb-6 text-[var(--primary-text)]">Our Mission & Values</h2>
+            <p class="text-xl text-[var(--gray-text)] mb-12 max-w-3xl mx-auto"><strong>Our Mission:</strong> To empower personal freedom and safety by creating a trusted network of on-demand walking companions, ensuring everyone can move through their world with confidence and peace of mind.</p>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 text-left">
+                 <div class="flex flex-col items-center text-center"><div class="flex items-center justify-center w-16 h-16 rounded-full bg-[var(--secondary-bg)] mb-4"><i class="fas fa-shield-halved text-3xl text-[var(--accent-color)]"></i></div><h3 class="text-2xl font-bold mb-2 text-[var(--primary-text)]">Safety First</h3><p class="text-[var(--gray-text)]">Every Protector is rigorously vetted and trained. Your security is the bedrock of our service.</p></div>
+                <div class="flex flex-col items-center text-center"><div class="flex items-center justify-center w-16 h-16 rounded-full bg-[var(--secondary-bg)] mb-4"><i class="fas fa-handshake-angle text-3xl text-[var(--accent-color)]"></i></div><h3 class="text-2xl font-bold mb-2 text-[var(--primary-text)]">Building Trust</h3><p class="text-[var(--gray-text)]">We foster a community built on reliability, transparency, and mutual respect.</p></div>
+                <div class="flex flex-col items-center text-center"><div class="flex items-center justify-center w-16 h-16 rounded-full bg-[var(--secondary-bg)] mb-4"><i class="fas fa-users text-3xl text-[var(--accent-color)]"></i></div><h3 class="text-2xl font-bold mb-2 text-[var(--primary-text)]">Community</h3><p class="text-[var(--gray-text)]">We're a network of neighbors helping neighbors feel secure.</p></div>
+                <div class="flex flex-col items-center text-center"><div class="flex items-center justify-center w-16 h-16 rounded-full bg-[var(--secondary-bg)] mb-4"><i class="fas fa-person-walking text-3xl text-[var(--accent-color)]"></i></div><h3 class="text-2xl font-bold mb-2 text-[var(--primary-text)]">Empowerment</h3><p class="text-[var(--gray-text)]">We provide the freedom to walk, run, or commute anytime, anywhere, without fear.</p></div>
+            </div>
+             <button data-action="show-home" class="mt-12 bg-[var(--primary-text)] hover:bg-[var(--accent-color)] text-white font-bold py-3 px-8 rounded-full shadow-lg transition-all"><i class="fas fa-arrow-left mr-2"></i> Back to Home</button>
+        </div>
+    </section>
+
+    <!-- Find a Buddy Page -->
+    <section data-page="find-buddy" class="w-full max-w-4xl text-center flex-grow p-4 sm:p-6 lg:p-8 mx-auto">
+        <!-- Step 1: Map Selection -->
+        <div id="find-buddy-map-step" class="p-8 bg-white rounded-3xl shadow-xl border border-gray-200">
+            <h2 class="text-3xl md:text-4xl font-bold mb-2 text-[var(--primary-text)]">Plan Your Route</h2>
+            <p id="map-instruction" class="text-lg text-[var(--gray-text)] mb-4">Click on the map or enter addresses below.</p>
+            
+            <!-- Manual Address Inputs -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4 text-left">
+                <div>
+                    <label for="start-input" class="font-medium text-[var(--gray-text)]">Start Location</label>
+                    <div class="flex items-center">
+                        <input type="text" id="start-input" placeholder="Enter starting address" class="w-full p-2 rounded-l-lg border-2 border-gray-200 focus:border-[var(--accent-color)] focus:ring-0 transition">
+                        <button id="current-location-btn" class="bg-blue-500 hover:bg-blue-600 text-white p-2.5 rounded-r-lg" title="Use Current Location">
+                            <i class="fas fa-location-arrow"></i>
+                        </button>
+                    </div>
+                </div>
+                 <div>
+                    <label for="end-input" class="font-medium text-[var(--gray-text)]">End Location</label>
+                    <input type="text" id="end-input" placeholder="Enter destination address" class="w-full p-2 rounded-lg border-2 border-gray-200 focus:border-[var(--accent-color)] focus:ring-0 transition">
+                </div>
+            </div>
+
+            <div id="map"></div>
+            
+            <button id="show-protectors-btn" class="w-full mt-6 bg-[var(--primary-text)] hover:bg-[var(--accent-color)] text-white font-bold py-3 px-8 rounded-full shadow-lg transition-all disabled:bg-gray-400 disabled:cursor-not-allowed" disabled>See Available Protectors</button>
+        </div>
+
+        <!-- Step 2: Results -->
+        <div id="find-buddy-results-step" class="hidden p-8 bg-white rounded-3xl shadow-xl border border-gray-200">
+             <h2 class="text-3xl md:text-4xl font-bold mb-6 text-[var(--primary-text)]">Available Protectors</h2>
+             <div class="space-y-4">
+                <div class="flex items-center justify-between p-4 border rounded-xl hover:bg-gray-50 transition">
+                    <div class="flex items-center space-x-4"><img src="https://placehold.co/64x64/B2EBF2/004D40?text=A" alt="Protector" class="w-16 h-16 rounded-full"><div><h4 class="font-bold text-xl text-left">Alex R.</h4><p class="text-[var(--gray-text)] text-left"><i class="fas fa-star text-yellow-400"></i> 4.9 (124 walks)</p></div></div>
+                    <button class="request-buddy-btn bg-[var(--accent-color)] hover:bg-[var(--primary-text)] text-white font-bold py-2 px-5 rounded-full shadow-md transition-all">Request</button>
+                </div>
+                <div class="flex items-center justify-between p-4 border rounded-xl hover:bg-gray-50 transition">
+                    <div class="flex items-center space-x-4"><img src="https://placehold.co/64x64/B2EBF2/004D40?text=S" alt="Protector" class="w-16 h-16 rounded-full"><div><h4 class="font-bold text-xl text-left">Samantha J.</h4><p class="text-[var(--gray-text)] text-left"><i class="fas fa-star text-yellow-400"></i> 5.0 (88 walks)</p></div></div>
+                    <button class="request-buddy-btn bg-[var(--accent-color)] hover:bg-[var(--primary-text)] text-white font-bold py-2 px-5 rounded-full shadow-md transition-all">Request</button>
+                </div>
+             </div>
+        </div>
+
+        <!-- Step 3: Live Tracking -->
+        <div id="find-buddy-tracking-step" class="hidden p-8 bg-white rounded-3xl shadow-xl border border-gray-200">
+            <h2 class="text-3xl md:text-4xl font-bold mb-4 text-[var(--primary-text)]">Protector Inbound!</h2>
+            <div id="tracking-map" class="h-96 w-full rounded-3xl border-2 border-gray-200 z-10"></div>
+            <div id="eta-card" class="mt-4 p-4 bg-gray-100 rounded-lg text-left flex items-center justify-between">
+                <div class="flex items-center space-x-3">
+                    <img src="https://placehold.co/48x48/B2EBF2/004D40?text=A" alt="Protector" class="w-12 h-12 rounded-full">
+                    <div>
+                        <h4 class="font-bold text-lg">Alex R. is on the way</h4>
+                        <p class="text-[var(--gray-text)]">Scheduled walk to City Hall</p>
+                    </div>
+                </div>
+                <div class="text-right">
+                    <div class="font-bold text-xl text-[var(--accent-color)]" id="eta-time">~5 min</div>
+                    <div class="text-sm text-[var(--gray-text)]">ETA</div>
+                </div>
+            </div>
+        </div>
+        <button data-action="show-home" class="mt-8 text-[var(--accent-color)] hover:text-[var(--primary-text)] font-semibold transition-all"><i class="fas fa-arrow-left mr-2"></i> Back to Home</button>
+    </section>
+
+    <!-- Become a Protector Page -->
+    <section data-page="become-protector" class="w-full max-w-2xl text-center flex-grow p-4 sm:p-6 lg:p-8 mx-auto">
+        <div id="protector-form-step" class="p-8 md:p-12 bg-white rounded-3xl shadow-xl border border-gray-200">
+            <h2 class="text-3xl md:text-4xl font-bold mb-6 text-[var(--primary-text)]">Become a Stride Protector</h2>
+            <form id="protector-form" class="space-y-6">
+                <div><label for="protector-name" class="block text-left font-medium text-lg mb-2 text-[var(--gray-text)]">Full Name</label><input type="text" id="protector-name" class="w-full p-3 rounded-lg border-2 border-gray-200 focus:border-[var(--accent-color)] focus:ring-0 transition" required></div>
+                <div><label for="protector-email" class="block text-left font-medium text-lg mb-2 text-[var(--gray-text)]">Email Address</label><input type="email" id="protector-email" class="w-full p-3 rounded-lg border-2 border-gray-200 focus:border-[var(--accent-color)] focus:ring-0 transition" required></div>
+                <div><label for="protector-reason" class="block text-left font-medium text-lg mb-2 text-[var(--gray-text)]">Why do you want to be a Protector?</label><textarea id="protector-reason" rows="4" class="w-full p-3 rounded-lg border-2 border-gray-200 focus:border-[var(--accent-color)] focus:ring-0 transition" required></textarea></div>
+                <button type="submit" class="w-full bg-[var(--primary-text)] hover:bg-[var(--accent-color)] text-white font-bold py-3 px-8 rounded-full shadow-lg transition-all">Submit Application</button>
+            </form>
+        </div>
+         <div id="protector-confirm-step" class="hidden p-8 md:p-12 bg-white rounded-3xl shadow-xl border border-gray-200 text-center">
+            <i class="fas fa-paper-plane text-5xl text-green-500 mb-6"></i>
+            <h3 class="text-2xl font-bold text-[var(--primary-text)] mb-2">Application Submitted!</h3>
+            <p class="text-lg text-[var(--gray-text)]">Thank you! We will review your application and get back to you within 5-7 business days.</p>
+        </div>
+        <button data-action="show-home" class="mt-8 text-[var(--accent-color)] hover:text-[var(--primary-text)] font-semibold transition-all"><i class="fas fa-arrow-left mr-2"></i> Back to Home</button>
+    </section>
+
+    <!-- Footer Section -->
+    <footer class="w-full max-w-7xl mt-16 text-center text-sm text-[var(--gray-text)] p-4 mx-auto">
+        <div class="mb-4">
+             <a href="#" data-action="show-home" class="hover:text-[var(--primary-text)] transition-all px-2">Home</a> |
+             <a href="#" data-action="show-about" class="hover:text-[var(--primary-text)] transition-all px-2">About Us</a>
+        </div>
+        <p>&copy; 2025 Stride. All rights reserved.</p>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const header = document.getElementById('site-header');
+            
+            // --- FIXED HEADER SCRIPT ---
+            const handleScroll = () => {
+                if (window.scrollY > 50) header.classList.add('header-scrolled');
+                else header.classList.remove('header-scrolled');
+            };
+            const setBodyPadding = () => {
+                document.body.style.paddingTop = `${header.offsetHeight}px`;
+            };
+            setBodyPadding();
+            window.addEventListener('scroll', handleScroll);
+            window.addEventListener('resize', setBodyPadding);
+
+            // --- PAGE NAVIGATION LOGIC ---
+            const pages = document.querySelectorAll('[data-page]');
+            let map, trackingMap;
+            let startMarker, endMarker, routeLine;
+            let userMarker, protectorMarker, trackingRouteLine;
+            let protectorAnimationInterval;
+
+            // --- MAP ICONS ---
+            const startIcon = L.divIcon({ className: 'bg-green-500 w-6 h-6 rounded-full border-2 border-white shadow-md flex items-center justify-center', html: '<i class="fas fa-flag-checkered text-white"></i>' });
+            const endIcon = L.divIcon({ className: 'bg-red-500 w-6 h-6 rounded-full border-2 border-white shadow-md flex items-center justify-center', html: '<i class="fas fa-map-pin text-white"></i>' });
+            const userIcon = L.divIcon({ className: 'bg-blue-500 w-8 h-8 rounded-full border-2 border-white shadow-lg flex items-center justify-center', html: '<i class="fas fa-user text-white"></i>' });
+            const protectorIcon = L.divIcon({ className: 'bg-teal-500 w-8 h-8 rounded-full border-2 border-white shadow-lg flex items-center justify-center', html: '<i class="fas fa-shield-halved text-white"></i>' });
+
+
+            const showPage = (pageName) => {
+                pages.forEach(page => page.classList.toggle('active', page.dataset.page === pageName));
+                window.scrollTo(0, 0);
+                if (pageName === 'find-buddy') {
+                    setTimeout(initOrResetSelectionMap, 100);
+                } else {
+                    if(protectorAnimationInterval) clearInterval(protectorAnimationInterval);
+                }
+            };
+
+            document.body.addEventListener('click', (e) => {
+                const actionElement = e.target.closest('[data-action]');
+                if (actionElement) {
+                    e.preventDefault();
+                    const action = actionElement.dataset.action;
+                    if (action.startsWith('show-')) showPage(action.replace('show-', ''));
+                }
+            });
+            document.getElementById('nav-home').addEventListener('click', (e) => { e.preventDefault(); showPage('home'); });
+            document.getElementById('nav-about').addEventListener('click', (e) => { e.preventDefault(); showPage('about'); });
+
+            // --- FIND A BUDDY MAP WORKFLOW ---
+            const findBuddyMapSteps = {
+                map: document.getElementById('find-buddy-map-step'),
+                results: document.getElementById('find-buddy-results-step'),
+                tracking: document.getElementById('find-buddy-tracking-step'),
+            };
+            const mapInstruction = document.getElementById('map-instruction');
+            const startInput = document.getElementById('start-input');
+            const endInput = document.getElementById('end-input');
+            const currentLocationBtn = document.getElementById('current-location-btn');
+            const showProtectorsBtn = document.getElementById('show-protectors-btn');
+
+            function initOrResetSelectionMap() {
+                if (!map) {
+                    map = L.map('map').setView([39.9526, -75.1652], 13);
+                    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+                    }).addTo(map);
+                    map.on('click', onMapClick);
+                }
+                if(startMarker) map.removeLayer(startMarker);
+                if(endMarker) map.removeLayer(endMarker);
+                if(routeLine) map.removeLayer(routeLine);
+                startMarker = null;
+                endMarker = null;
+                startInput.value = '';
+                endInput.value = '';
+                mapInstruction.textContent = 'Click on the map or enter addresses below.';
+                showProtectorsBtn.disabled = true;
+                findBuddyMapSteps.map.style.display = 'block';
+                findBuddyMapSteps.results.style.display = 'none';
+                findBuddyMapSteps.tracking.style.display = 'none';
+            }
+            
+            function checkCanProceed() {
+                if (startMarker && endMarker) {
+                    showProtectorsBtn.disabled = false;
+                    drawRoute();
+                } else {
+                    showProtectorsBtn.disabled = true;
+                }
+            }
+
+            function setMarker(isStart, latlng, address) {
+                const marker = isStart ? startMarker : endMarker;
+                const input = isStart ? startInput : endInput;
+                const icon = isStart ? startIcon : endIcon;
+
+                if (marker) {
+                    marker.setLatLng(latlng);
+                } else {
+                    if (isStart) startMarker = L.marker(latlng, { icon }).addTo(map);
+                    else endMarker = L.marker(latlng, { icon }).addTo(map);
+                }
+                input.value = address;
+                map.panTo(latlng);
+                checkCanProceed();
+            }
+
+            function onMapClick(e) {
+                const latlng = e.latlng;
+                const address = `~${latlng.lat.toFixed(4)}, ${latlng.lng.toFixed(4)}`;
+                if (!startMarker) {
+                    setMarker(true, latlng, address);
+                    mapInstruction.textContent = 'Great! Now set your destination.';
+                } else {
+                    setMarker(false, latlng, address);
+                    mapInstruction.textContent = 'Route selected! See who is available.';
+                }
+            }
+            
+            currentLocationBtn.addEventListener('click', () => {
+                // Simulate getting current location in Philadelphia
+                const lat = 39.9526 + (Math.random() - 0.5) * 0.05;
+                const lng = -75.1652 + (Math.random() - 0.5) * 0.05;
+                const latlng = L.latLng(lat, lng);
+                setMarker(true, latlng, "Your Current Location (Simulated)");
+            });
+
+            startInput.addEventListener('change', () => {
+                // In a real app, you'd geocode this address. Here we simulate it.
+                if(startInput.value) setMarker(true, L.latLng(39.95, -75.16), startInput.value);
+            });
+             endInput.addEventListener('change', () => {
+                if(endInput.value) setMarker(false, L.latLng(39.96, -75.17), endInput.value);
+            });
+
+
+            function drawRoute() {
+                if(routeLine) map.removeLayer(routeLine);
+                const latlngs = [startMarker.getLatLng(), endMarker.getLatLng()];
+                routeLine = L.polyline(latlngs, {color: 'var(--accent-color)', weight: 5}).addTo(map);
+                map.fitBounds(routeLine.getBounds().pad(0.1));
+            }
+
+            showProtectorsBtn.addEventListener('click', () => {
+                findBuddyMapSteps.map.style.display = 'none';
+                findBuddyMapSteps.results.style.display = 'block';
+            });
+
+            document.getElementById('find-buddy-results-step').addEventListener('click', (e) => {
+                if (e.target.closest('.request-buddy-btn')) {
+                    findBuddyMapSteps.results.style.display = 'none';
+                    findBuddyMapSteps.tracking.style.display = 'block';
+                    initTrackingMap();
+                }
+            });
+
+            function initTrackingMap() {
+                if (!trackingMap) {
+                    trackingMap = L.map('tracking-map').setView([39.9526, -75.1652], 14);
+                    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(trackingMap);
+                }
+                
+                if(userMarker) trackingMap.removeLayer(userMarker);
+                if(protectorMarker) trackingMap.removeLayer(protectorMarker);
+                if(trackingRouteLine) trackingMap.removeLayer(trackingRouteLine);
+                if(protectorAnimationInterval) clearInterval(protectorAnimationInterval);
+
+                const startLatLng = startMarker.getLatLng();
+                const endLatLng = endMarker.getLatLng();
+                
+                userMarker = L.marker(startLatLng, { icon: userIcon }).addTo(trackingMap);
+                protectorMarker = L.marker(endLatLng, { icon: protectorIcon }).addTo(trackingMap);
+                trackingRouteLine = L.polyline([startLatLng, endLatLng], {color: 'var(--accent-color)', weight: 5, dashArray: '10, 10'}).addTo(trackingMap);
+                trackingMap.fitBounds(trackingRouteLine.getBounds().pad(0.2));
+
+                animateProtector(endLatLng, startLatLng);
+            }
+
+            function animateProtector(startPos, endPos) {
+                let step = 0;
+                const totalSteps = 100;
+                const totalDurationMinutes = 5;
+                
+                protectorAnimationInterval = setInterval(() => {
+                    step++;
+                    if (step > totalSteps) {
+                        clearInterval(protectorAnimationInterval);
+                        document.getElementById('eta-time').textContent = 'Arrived!';
+                        return;
+                    }
+                    
+                    const newLat = startPos.lat + (endPos.lat - startPos.lat) * (step / totalSteps);
+                    const newLng = startPos.lng + (endPos.lng - startPos.lng) * (step / totalSteps);
+                    protectorMarker.setLatLng([newLat, newLng]);
+
+                    const remainingMinutes = Math.round(totalDurationMinutes * (1 - (step / totalSteps)));
+                    document.getElementById('eta-time').textContent = `~${remainingMinutes} min`;
+
+                }, (totalDurationMinutes * 60 * 1000) / totalSteps);
+            }
+
+            // --- BECOME A PROTECTOR WORKFLOW ---
+            const protectorForm = document.getElementById('protector-form');
+            const protectorFormStep = document.getElementById('protector-form-step');
+            const protectorConfirmStep = document.getElementById('protector-confirm-step');
+
+            protectorForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                protectorFormStep.style.display = 'none';
+                protectorConfirmStep.style.display = 'block';
+            });
+        });
+    </script>
+
+</body>
+</html>
